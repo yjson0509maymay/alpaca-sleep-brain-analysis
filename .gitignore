@@ -1,0 +1,30 @@
+# Python Caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environments
+.venv/
+venv/
+ENV/
+env/
+
+# Datasets and Excel spreadsheets (to prevent leaking large personal health data)
+*.csv
+*.xlsx
+~$*.xlsx
+
+# Machine Learning Models and cache files
+*.pkl
+*.h5
+*.joblib
+
+# Large demonstration video
+*.mp4
+
+# Streamlit local settings and IDE files
+.streamlit/config.toml
+.streamlit/secrets.toml
+.vscode/
+.idea/
+.DS_Store
