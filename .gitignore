@@ -11,11 +11,14 @@ env/
 
 # Datasets and Excel spreadsheets (to prevent leaking large personal health data)
 *.csv
+!risk_table.csv
+!overall_table.csv
 *.xlsx
 ~$*.xlsx
 
 # Machine Learning Models and cache files
 *.pkl
+!xgboost_sleep_model.pkl
 *.h5
 *.joblib
 

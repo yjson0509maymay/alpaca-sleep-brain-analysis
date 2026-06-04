@@ -8,13 +8,12 @@ from datetime import date
 import time
 
 # --- 0. 페이지 설정 ---
-st.set_page_config(page_title="Alpa-Ca", page_icon="🦙", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Alpa-Ca", page_icon="🦙", layout="wide", initial_sidebar_state="expanded")
 
 st.markdown("""
 
 <style>
-    /* 1. 기본 레이아웃 및 사이드바 숨기기 */
-    [data-testid="collapsedControl"] { display: none; }
+    /* 1. 기본 레이아웃 */
     .main { background-color: #ffffff; }
 
     /* 2. 체크박스 컨테이너 정렬 및 텍스트 설정 */
@@ -106,11 +105,10 @@ def set_page(page_name):
 @st.cache_resource
 def load_model():
     try:
-        # 모델 패키지(딕셔너리)를 불러와 실제 모델과 임계값을 분리
-        loaded_data = joblib.load('ensemble_sleep_model.pkl')
-        real_model = loaded_data['model']
-        best_thresh = loaded_data['best_threshold']
-        return real_model, best_thresh
+        # XGBoost 모델 파일을 로드하고 최적 임계값 0.4045(40.45%)를 설정합니다
+        model = joblib.load('xgboost_sleep_model.pkl')
+        best_thresh = 0.4045
+        return model, best_thresh
     except Exception as e:
         # 🚨 에러가 났을 때 웹 화면에 붉은색 에러 메시지로 원인을 알려줍니다.
         st.error(f"모델 파일을 불러오지 못했습니다. 에러 내용: {e}")
@@ -284,16 +282,62 @@ final_df = load_data()
 # =========================================================
 st.markdown("<div style='padding-top: 15px;'></div>", unsafe_allow_html=True)
 
+# --- 3. 사이드바 구성 ---
+with st.sidebar:
+    st.markdown("<h2 style='text-align: center; color: #2563eb; font-family: Pretendard;'>🦙 Alpa-Ca</h2>", unsafe_allow_html=True)
+    st.markdown("<h5 style='text-align: center; color: #4b5563;'>팀 깜졸깜까 (Sleep & Brain Care)</h5>", unsafe_allow_html=True)
+    st.write("")
+    
+    col_logo1, col_logo2 = st.columns(2)
+    with col_logo1:
+        try:
+            st.image("alpacalogo.png", use_container_width=True)
+        except:
+            pass
+    with col_logo2:
+        try:
+            st.image("ggamlogo.png", use_container_width=True)
+        except:
+            pass
+            
+    st.divider()
+    
+    st.markdown("### 🧠 프로젝트 소개")
+    st.write("본 서비스는 국민건강보험공단 진료내역정보 빅데이터(100만 명 대상)와 XGBoost 머신러닝 모델을 활용하여, 수면장애 증상과 신경퇴행성 질환(파킨슨병, 알츠하이머병) 간의 연관성을 예측하고 예방 가이드를 제공합니다.")
+    
+    st.divider()
+    
+    st.markdown("### 📊 빅데이터 분석 개요")
+    st.markdown("- **분석 대상**: 국민건강보험공단 진료내역정보 (2023년)")
+    st.markdown("- **전체 분석 표본**: 1,000,000 명")
+    st.markdown("- **주요 예측 질환**: 파킨슨병(G20), 알츠하이머병(G30)")
+    st.markdown("- **수면 장애 유형**: 불면증, 과다수면, 무호흡, 기면증, 행동장애 등")
+    
+    st.divider()
+    
+    st.markdown("### 🌙 건강한 수면 위생 수칙 5가지")
+    st.markdown("1. ⏰ **규칙적인 수면**: 매일 같은 시간에 취침하고 기상합니다.")
+    st.markdown("2. ☀️ **낮시간 햇볕 쬐기**: 낮에 최소 30분 이상 햇볕을 쬐어 멜라토닌 분비를 돕습니다.")
+    st.markdown("3. 📵 **스마트폰 멀리하기**: 잠들기 1시간 전에는 블루라이트 노출을 피합니다.")
+    st.markdown("4. ☕ **카페인 제한**: 오후 2시 이후에는 커피 등 카페인 음료를 금합니다.")
+    st.markdown("5. 🌡️ **쾌적한 환경**: 침실 온도를 18~20°C로 시원하고 어둡게 유지합니다.")
+
 # 좌측에 로고, 우측에 탭 버튼 배치
 nav_cols = st.columns([0.8, 0.8, 3, 1, 1, 1])
 
 with nav_cols[0]:
     # 💡 [로고 1] 
-    st.image("alpacalogo.png", use_container_width=True)
+    try:
+        st.image("alpacalogo.png", use_container_width=True)
+    except:
+        st.markdown("<h4 style='color: #2563eb;'>🦙 Alpa-Ca</h4>", unsafe_allow_html=True)
 
 with nav_cols[1]:
     # 💡 [로고 2] 
-    st.image("ggamlogo.png", use_container_width=True)
+    try:
+        st.image("ggamlogo.png", use_container_width=True)
+    except:
+        st.markdown("<h4 style='color: #2563eb;'>깜졸깜까</h4>", unsafe_allow_html=True)
 
 with nav_cols[2]:
    pass
@@ -377,18 +421,28 @@ elif st.session_state.page == '예측':
     if st.session_state.pred_step == 1:
         st.subheader("1단계: 👤 사용자 정보 입력")
         
-        # 이전 입력값을 기억하기 위한 초기화
+        # 이전 입력값을 기억하기 위한 초기화 (만 50세 ~ 만 102세 범위 보장)
+        today = date.today()
+        min_date = date(1900, 1, 1) # 만 102세보다 더 과거인 1900년까지 허용
+        max_date = date(today.year - 50, today.month, today.day) # 만 50세
+        
         if 'gender' not in st.session_state:
             st.session_state.gender = "남성"
         if 'birth' not in st.session_state:
-            st.session_state.birth = date(1974, 1, 1)
+            st.session_state.birth = date(today.year - 50, 1, 1)
+            
+        default_birth = st.session_state.birth
+        if default_birth < min_date:
+            default_birth = min_date
+        elif default_birth > max_date:
+            default_birth = max_date
 
         gender = st.radio("성별", ["남성", "여성"], horizontal=True, index=0 if st.session_state.gender == "남성" else 1)
         birth = st.date_input(
             "생년월일",
-            value=st.session_state.birth,
-            min_value=date(1900, 1, 1),
-            max_value=date.today()
+            value=default_birth,
+            min_value=min_date,
+            max_value=max_date
         )
         age_code, real_age = get_age_code(birth)
         st.info(f"현재 나이: **만 {real_age}세**")
@@ -465,23 +519,41 @@ elif st.session_state.page == '예측':
         
         if model is not None and best_threshold is not None:
             g_val = 1 if gender == "남성" else 2
-            features = pd.DataFrame(
-                [[g_val, age_code, int(symp['inso']), int(symp['hyper']), int(symp['rhy']),
-                  int(symp['apnea']), int(symp['narco']), int(symp['beha']), int(symp['unspec'])]],
+            
+            # 1. 기저 확률 계산 (수면 증상이 없는 경우의 나이/성별 기반 위험도)
+            base_features = pd.DataFrame(
+                [[g_val, age_code, 0, 0, 0, 0, 0, 0, 0]],
                 columns=['성별코드', '연령대코드', 'insomnia', 'hypersomnia',
                          'rhythm', 'apnea', 'narcolepsy', 'behavior', 'unspecified']
             )
+            prob_base = model.predict_proba(base_features)[0][1] * 100
             
-            model_prob = model.predict_proba(features)[0][1] * 100
-            gender_code = 1 if gender == "남성" else 2
-            sleep_score = calc_sleep_score(matched_codes, final_df, age_code, gender_code)
-
+            # 2. 증상별 기여도 가산 (XGBoost의 데이터 희소성 오류를 방지하기 위한 단조성 결합 로직)
+            total_added = 0.0
+            symptom_keys = ['inso', 'hyper', 'rhy', 'apnea', 'narco', 'beha', 'unspec']
+            symptom_cols = ['insomnia', 'hypersomnia', 'rhythm', 'apnea', 'narcolepsy', 'behavior', 'unspecified']
+            
+            for key, col in zip(symptom_keys, symptom_cols):
+                if symp[key]:
+                    temp_symp = {k: 0 for k in symptom_keys}
+                    temp_symp[key] = 1
+                    
+                    features_i = pd.DataFrame(
+                        [[g_val, age_code, temp_symp['inso'], temp_symp['hyper'], temp_symp['rhy'],
+                          temp_symp['apnea'], temp_symp['narco'], temp_symp['beha'], temp_symp['unspec']]],
+                        columns=['성별코드', '연령대코드', 'insomnia', 'hypersomnia',
+                                 'rhythm', 'apnea', 'narcolepsy', 'behavior', 'unspecified']
+                    )
+                    prob_i = model.predict_proba(features_i)[0][1] * 100
+                    added_i = max(0.0, prob_i - prob_base)
+                    total_added += added_i
+            
             if not matched_codes:
-                final_prob = model_prob
+                prob = 0.0
             else:
-                final_prob = (model_prob * 0.8) + (sleep_score * 0.2)
+                final_prob = prob_base + total_added
+                prob = min(final_prob, 95.0)
             
-            prob = min(final_prob, 95.0)
             threshold_percent = best_threshold * 100
             grade_label, grade_css, grade_icon = get_grade(prob, threshold_percent)
 
@@ -589,9 +661,44 @@ elif st.session_state.page == '예측':
                 </div>
                 """, unsafe_allow_html=True)
 
+                # 선택하지 않은 나머지 증상들에 대한 가이드도 하단에 함께 제공
+                st.write("")
+                with st.expander("🔍 다른 수면 증상 가이드 보기"):
+                    other_codes = [c for c in ['G470', 'G471', 'G472', 'G473', 'G474', 'G478', 'G479'] if c not in matched_codes]
+                    for code in other_codes:
+                        g = GUIDES.get(code)
+                        if g:
+                            st.markdown(f"##### 📌 {g['name']} ({code[:3]}.{code[3]})")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                st.markdown("**지금 당장 해야 할 것:**")
+                                for item in g['now']:
+                                    st.markdown(f"- {item}")
+                            with col2:
+                                st.markdown("**장기적으로 해야 할 것:**")
+                                for item in g['long']:
+                                    st.markdown(f"- {item}")
+                            st.divider()
+
             else:
-                with st.expander("💡 증상별 상세 가이드 보기"):
-                    st.write("체크하신 수면 증상이 없습니다. 평소 수면 습관을 점검해 보세요.")
+                st.divider()
+                st.markdown("#### 💡 전체 증상별 상세 가이드")
+                st.info("체크하신 수면 증상이 없습니다. 아래에서 전체 수면 장애 유형에 대한 예방 및 관리 가이드를 확인하실 수 있습니다.")
+                
+                all_codes = ['G470', 'G471', 'G472', 'G473', 'G474', 'G478', 'G479']
+                for code in all_codes:
+                    g = GUIDES.get(code)
+                    if g:
+                        with st.expander(f"📌 {g['name']} ({code[:3]}.{code[3]})"):
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                st.markdown("**🚨 지금 당장 해야 할 것**")
+                                for item in g['now']:
+                                    st.markdown(f"- {item}")
+                            with col2:
+                                st.markdown("**📅 장기적으로 해야 할 것**")
+                                for item in g['long']:
+                                    st.markdown(f"- {item}")
 
         else:
             st.error("AI 모델 파일을 찾을 수 없습니다. 모델 파일(.pkl)의 경로와 형식을 다시 확인해 주세요.")
@@ -610,13 +717,13 @@ elif st.session_state.page == '통계':
 
     if final_df is not None:
         code_to_name = {
-            'G470': '불면증',
-            'G471': '과다수면',
-            'G472': '수면각성일정장애',
-            'G473': '수면무호흡',
-            'G474': '발작수면 및 허탈발작',
-            'G478': '기타 수면장애',
-            'G479': '상세불명의 수면장애'
+            'G470': 'G47.0 불면증',
+            'G471': 'G47.1 과다수면',
+            'G472': 'G47.2 수면각성일정장애',
+            'G473': 'G47.3 수면무호흡',
+            'G474': 'G47.4 발작수면 및 허탈발작',
+            'G478': 'G47.8 기타 수면장애',
+            'G479': 'G47.9 상세불명의 수면장애'
         }
 
         final_result = final_df['overall'].copy()
