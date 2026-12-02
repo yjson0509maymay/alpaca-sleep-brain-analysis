@@ -10,6 +10,8 @@
 
 A project that analyzes **National Health Insurance Service (NHIS) treatment history data** to establish the association between **sleep disorders (G47) and neurodegenerative diseases (Parkinson's and Alzheimer's disease)**, and uses the resulting machine learning model to predict a user's brain-health risk from their sleep symptoms.
 
+Deployed demo: https://alpaca-sleep-brain-analysis.streamlit.app/ (Korean UI; may need a moment to wake up if idle)
+
 > This is primarily a **data-analysis project**. The core is the analysis pipeline from EDA → statistical testing → machine learning modeling; the Streamlit web app demonstrates the analysis results as a service.
 
 ---
