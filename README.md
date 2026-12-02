@@ -1,4 +1,6 @@
-# 🦙 Alpa-Ca — 수면장애와 신경퇴행성 질환 연관성 분석
+# 🦙 Alpa-Ca — Sleep Disorders and Neurodegenerative Disease Risk Analysis
+
+[한국어 README](README.ko.md)
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 ![pandas](https://img.shields.io/badge/pandas-150458?style=flat&logo=pandas&logoColor=white)
@@ -6,116 +8,117 @@
 ![XGBoost](https://img.shields.io/badge/XGBoost-006400?style=flat)
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&logo=streamlit&logoColor=white)
 
-**국민건강보험공단 진료내역 데이터**를 분석해 **수면장애(G47)와 신경퇴행성 질환(파킨슨·알츠하이머)의 연관성**을 규명하고, 그 결과로 학습한 머신러닝 모델을 활용해 사용자의 수면 증상으로 뇌 건강 위험도를 예측하는 프로젝트입니다.
+A project that analyzes **National Health Insurance Service (NHIS) treatment history data** to establish the association between **sleep disorders (G47) and neurodegenerative diseases (Parkinson's and Alzheimer's disease)**, and uses the resulting machine learning model to predict a user's brain-health risk from their sleep symptoms.
 
-> **데이터 분석이 메인인 프로젝트**입니다. EDA → 통계 검정 → 머신러닝 모델링까지의 분석 파이프라인이 핵심이며, Streamlit 웹앱은 분석 결과를 서비스 형태로 시연하는 부분입니다.
-
----
-
-## 📌 프로젝트 개요
-
-수면장애가 단순한 생활 불편을 넘어 **뇌질환의 조기 신호**일 수 있다는 가설에서 출발했습니다.
-공공 의료 빅데이터에서 수면장애 진단 이력과 파킨슨/알츠하이머 진단 여부의 관계를 통계적으로 검증하고, 이를 예측 모델로 만들어 누구나 자가 점검할 수 있는 서비스로 구현했습니다.
-
-- **사용 데이터**: 국민건강보험공단 진료내역정보 (2023)
-- **분석 대상 질환**: 수면장애 7종 (G470~G479), 파킨슨병(G20), 알츠하이머병(G30)
-- **목표**: 수면 증상 패턴으로 신경퇴행성 질환 위험군을 선별
+> This is primarily a **data-analysis project**. The core is the analysis pipeline from EDA → statistical testing → machine learning modeling; the Streamlit web app demonstrates the analysis results as a service.
 
 ---
 
-## 🗂️ 파일 구성
+## 📌 Project Overview
 
-| 파일 및 폴더 | 설명 |
+The project starts from the hypothesis that sleep disorders may be more than a lifestyle inconvenience — they could be an **early signal of neurodegenerative disease**.
+Using large-scale public health insurance data, it statistically verifies the relationship between a sleep-disorder diagnosis history and a Parkinson's/Alzheimer's diagnosis, then turns that into a predictive model implemented as a self-screening service anyone can use.
+
+- **Data used**: National Health Insurance Service treatment history data (2023)
+- **Diseases analyzed**: 7 sleep-disorder subtypes (G470-G479), Parkinson's disease (G20), Alzheimer's disease (G30)
+- **Goal**: screen for neurodegenerative-disease risk groups from sleep-symptom patterns
+
+---
+
+## 🗂️ File Structure
+
+| File/folder | Description |
 |------|------|
-| `data_analysis.py` | **데이터 분석 메인 코드** — EDA, 통계 검정, 머신러닝 모델링 전 과정 |
-| `app.py` | Streamlit 웹앱 — 학습된 모델로 위험도를 예측·시각화하는 서비스 |
-| [docs/project_proposal.pdf](docs/project_proposal.pdf) | 프로젝트 기획안 및 수행 계획서 |
-| [docs/final_report_sleep_disorder_and_neurodegeneration.pdf](docs/final_report_sleep_disorder_and_neurodegeneration.pdf) | 최종 분석 및 예측 모델 개발 보고서 |
-| [docs/presentation_sleep_disorder_and_neurodegeneration.pptx](docs/presentation_sleep_disorder_and_neurodegeneration.pptx) | 최종 발표 자료 프레젠테이션 |
+| `data_analysis.py` | **Main data-analysis code** — the full EDA, statistical testing, and ML modeling pipeline |
+| `train_model.py` | Trains and saves the final XGBoost model (`xgboost_sleep_model.pkl`) used by the web app |
+| `app.py` | Streamlit web app — predicts and visualizes risk in real time using the trained model |
+| `make_data.py` | Builds the `risk_table.csv`/`overall_table.csv` precomputed lookup tables from the analysis results |
+| [docs/project_proposal.pdf](docs/project_proposal.pdf) | Project proposal and execution plan |
+| [docs/세미프로젝트1_발표문서_1팀_알파카.pdf](<docs/세미프로젝트1_발표문서_1팀_알파카.pdf>), [.pptx](<docs/세미프로젝트1_발표문서_1팀_알파카.pptx>) | Final analysis/prediction-model report and presentation slides (filenames are in Korean; content is the final report and slide deck) |
 
-> ⚠️ 원본 데이터(`국민건강보험공단_진료내역정보_2023.CSV`)와 학습된 모델 파일(`.pkl`), 통계 테이블(`.csv`), 로고 이미지는 개인정보 및 용량 문제로 저장소에 포함하지 않았습니다. (아래 "실행 방법" 참고)
-
----
-
-## 🔬 1. 데이터 분석 (`data_analysis.py`) — 메인
-
-### 데이터 전처리
-- **코드 ➔ 레이블 매핑**: 성별·연령대·시도·서식·진료과목 코드를 사람이 읽을 수 있는 값으로 변환
-- 결측치 처리 (건강보험 데이터 매뉴얼 기준 `ZZ`, `-` 결측 코드 식별)
-- 수면장애(G47 하위 코드)와 타겟 질환(파킨슨·알츠하이머) 진단 여부 파생 변수 생성
-
-### 탐색적 데이터 분석 (EDA)
-- 범주형 변수 분포 분석 (성별, 연령대, 시도별, 진료과목별)
-- 수치형 변수 기술통계 — 변동계수(CV), 왜도, 첨도 포함
-- `TableOne`을 활용한 그룹 간 기술통계 요약표 작성
-- `matplotlib` / `seaborn` 기반 시각화 (막대그래프, 파이차트, 히트맵 등)
-
-### 통계 검정
-- **카이제곱 검정**(`chi2_contingency`) — 범주형 변수 간 독립성 검정
-- **Mann-Whitney U / Kruskal-Wallis** — 비모수 집단 간 차이 검정
-- 정규성 검정 (`shapiro`, `normaltest`)
-
-### 머신러닝 모델링
-- **모델**: Random Forest, XGBoost, LightGBM, EasyEnsemble
-- **클래스 불균형 처리** (환자군이 전체의 약 0.7%로 극심한 불균형):
-  - `SMOTE` 오버샘플링
-  - `class_weight` / `scale_pos_weight` 가중치 조정
-  - `EasyEnsemble` (다수 클래스를 분할해 여러 모델로 앙상블)
-- **검증**: 5-Fold Stratified K-Fold 교차검증
-- **임계값 최적화**: 유덴 지수(Youden's Index)로 최적 분류 임계값 도출
-- **평가지표**: Accuracy, Precision, **Recall**, F1-Score, **AUC** (의료 데이터 특성상 Recall·AUC 중심 해석)
-- 혼동 행렬, ROC Curve, 특성 중요도(Feature Importance) 시각화
+> ⚠️ The raw source data (`국민건강보험공단_진료내역정보_2023.CSV`, NHIS treatment history) is **not** included in the repository for privacy and size reasons (see "How to Run" below). The trained model file (`xgboost_sleep_model.pkl`), the precomputed aggregate tables (`risk_table.csv`, `overall_table.csv`), and the logo images **are** included — they contain only aggregated statistics or a trained artifact, not identifiable patient-level records.
 
 ---
 
-## 🖥️ 2. Streamlit 웹앱 (`app.py`)
+## 🔬 1. Data Analysis (`data_analysis.py`) — main component
 
-분석 결과로 학습한 모델을 누구나 사용할 수 있는 자가 진단 서비스로 구현했습니다.
+### Preprocessing
+- **Code → label mapping**: converts sex/age-group/region/form/department codes into human-readable values
+- Missing-value handling (identifies the NHIS data manual's missing codes, `ZZ`, `-`)
+- Derives diagnosis-flag variables for sleep disorders (G47 subcodes) and the target diseases (Parkinson's, Alzheimer's)
 
-- **3개 페이지 라우팅**: 홈 / 예측 / 통계 (세션 상태 기반)
-- **예측 플로우 (4단계)**: 사용자 정보 입력 ➔ 수면 증상 체크 ➔ 분석 로딩 ➔ 결과 리포트
-- 학습된 모델(`.pkl`)을 `joblib`으로 로드해 실시간 위험도 예측
-- **위험 등급 산출**: 정상 / 주의 / 경고 / 위험 (모델의 최적 임계값 반영)
-- `Plotly` 게이지 차트·막대그래프로 위험도 시각화
-- 수면장애 유형별 **맞춤형 행동 가이드** (즉시 조치 / 장기 관리)
-  - AASM, ICSD-3, 대한수면학회 등 공인 임상 지침 기반
-- 통계 페이지: 수면장애 유형별 신경질환 연관 위험도 비교
+### Exploratory Data Analysis (EDA)
+- Distribution analysis of categorical variables (sex, age group, region, department)
+- Descriptive statistics for numeric variables — including coefficient of variation (CV), skewness, kurtosis
+- Group-wise descriptive summary tables via `TableOne`
+- `matplotlib`/`seaborn`-based visualization (bar charts, pie charts, heatmaps, etc.)
+
+### Statistical Testing
+- **Chi-square test** (`chi2_contingency`) — independence testing between categorical variables
+- **Mann-Whitney U / Kruskal-Wallis** — nonparametric between-group difference testing
+- Normality testing (`shapiro`, `normaltest`)
+
+### Machine Learning Modeling
+- **Models**: Random Forest, XGBoost, LightGBM, EasyEnsemble
+- **Class-imbalance handling** (the patient group is only ~0.7% of the total — severe imbalance):
+  - `SMOTE` oversampling
+  - `class_weight` / `scale_pos_weight` weighting
+  - `EasyEnsemble` (splits the majority class and ensembles across several models)
+- **Validation**: 5-fold stratified cross-validation
+- **Threshold optimization**: derives the optimal classification threshold via Youden's index
+- **Metrics**: Accuracy, Precision, **Recall**, F1-score, **AUC** (given the nature of medical data, interpretation centers on Recall/AUC)
+- Visualizes the confusion matrix, ROC curve, and feature importance
 
 ---
 
-## 🛠️ 사용 기술
+## 🖥️ 2. Streamlit Web App (`app.py`)
 
-| 분류 | 라이브러리 |
+Implements the trained model as a self-screening service anyone can use.
+
+- **3-page routing**: Home / Predict / Statistics (session-state based)
+- **Prediction flow (4 steps)**: enter user info → check sleep symptoms → analysis loading → result report
+- Loads the trained model (`.pkl`) with `joblib` for real-time risk prediction
+- **Risk grading**: Normal / Caution / Warning / Danger (reflecting the model's optimal threshold)
+- Risk visualized with `Plotly` gauge charts and bar charts
+- Tailored **action guides** per sleep-disorder type (immediate action / long-term management)
+  - Based on recognized clinical guidelines (AASM, ICSD-3, Korean Sleep Research Society)
+- Statistics page: compares neurological-disease-associated risk across sleep-disorder types
+
+---
+
+## 🛠️ Tech Stack
+
+| Category | Libraries |
 |------|-----------|
-| 데이터 처리 | `pandas`, `numpy` |
-| 시각화 | `matplotlib`, `seaborn`, `plotly` |
-| 통계 분석 | `scipy`, `statsmodels`, `tableone` |
-| 머신러닝 | `scikit-learn`, `xgboost`, `lightgbm`, `imbalanced-learn` |
-| 웹 서비스 | `streamlit`, `joblib` |
+| Data processing | `pandas`, `numpy` |
+| Visualization | `matplotlib`, `seaborn`, `plotly` |
+| Statistical analysis | `scipy`, `statsmodels`, `tableone` |
+| Machine learning | `scikit-learn`, `xgboost`, `lightgbm`, `imbalanced-learn` |
+| Web service | `streamlit`, `joblib` |
 
 ---
 
-## ▶️ 실행 방법
+## ▶️ How to Run
 
-### 1. 라이브러리 설치
+### 1. Install dependencies
 ```bash
 pip install pandas numpy matplotlib seaborn scipy statsmodels tableone \
             scikit-learn xgboost lightgbm imbalanced-learn streamlit plotly joblib
 ```
 
-### 2. 데이터 분석 실행
-1. 국민건강보험공단 진료내역 CSV 파일을 내려받아 프로젝트 폴더 내 `data/` 경로에 저장합니다.
-2. `data_analysis.py`를 실행합니다.
+### 2. Run the data analysis
+1. Download the NHIS treatment history CSV and place it under `data/` in the project folder.
+2. Run `data_analysis.py`:
 ```bash
 python data_analysis.py
 ```
-> 데이터는 [공공데이터포털](https://www.data.go.kr) 또는 국민건강보험공단에서 받을 수 있습니다.
+> The data can be obtained from the [Public Data Portal](https://www.data.go.kr) or the National Health Insurance Service.
 
-### 3. 웹앱 실행
-Streamlit 앱 실행을 위해서는 같은 폴더에 아래의 파일들이 존재해야 합니다:
-- 학습된 모델 파일: `ensemble_sleep_model.pkl`
-- 통계 테이블: `risk_table.csv`, `overall_table.csv`
-- 웹 앱 로고 이미지: `alpacalogo.png`, `ggamlogo.png`
+### 3. Run the web app
+The following files must exist in the same folder to run the Streamlit app — all of them are already included in this repository, so a plain clone is enough:
+- Trained model file: `xgboost_sleep_model.pkl`
+- Aggregate tables: `risk_table.csv`, `overall_table.csv`
+- Web app logo images: `alpacalogo.png`, `ggamlogo.png`
 
 ```bash
 streamlit run app.py
@@ -123,8 +126,8 @@ streamlit run app.py
 
 ---
 
-## ⚠️ 유의사항
+## ⚠️ Notes
 
-- 본 프로젝트는 학습 목적의 분석이며, **의학적 진단을 대체하지 않습니다.**
-- 환자 수가 적은 일부 수면장애 유형은 위험도 수치 변동이 클 수 있어, 환자 수와 함께 해석해야 합니다.
-- 분석 결과는 공공 데이터 기반의 통계적 경향성이며, 증상이 지속될 경우 전문의 상담이 필요합니다.
+- This project is an analysis for learning purposes and **does not substitute for medical diagnosis**.
+- Some sleep-disorder subtypes have few patients, so their risk figures can fluctuate widely — interpret them alongside the patient count.
+- The results reflect statistical tendencies from public data; if symptoms persist, consult a specialist.
