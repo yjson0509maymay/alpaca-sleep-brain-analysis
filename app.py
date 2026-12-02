@@ -460,15 +460,15 @@ elif st.session_state.page == 'predict':
         st.subheader("Step 2: 💤 Check Sleep Symptoms")
         st.write("Please check any symptoms that apply.")
 
-        c1, c2 = st.columns(2)
-        with c1:
-            inso  = st.checkbox("1. I have trouble falling asleep, or trouble falling back asleep after waking.")
-            hyper = st.checkbox("2. I feel unbearably sleepy during the day even after sleeping enough at night.")
-            rhy   = st.checkbox("3. My sleep/wake times are irregular due to shift work, etc.")
-        with c2:
-            apnea = st.checkbox("4. I often stop breathing or wake up gasping during sleep.")
-            narco = st.checkbox("5. I suddenly go limp and fall asleep when laughing or getting angry.")
-            beha  = st.checkbox("6. I act out my dreams, with severe talking or thrashing in my sleep.")
+        # Single-column layout: unlike the original Korean sentences, the English
+        # ones are long enough that a 2-column split overlapped the two columns'
+        # text at this font size.
+        inso  = st.checkbox("1. I have trouble falling asleep, or trouble falling back asleep after waking.")
+        hyper = st.checkbox("2. I feel unbearably sleepy during the day even after sleeping enough at night.")
+        rhy   = st.checkbox("3. My sleep/wake times are irregular due to shift work, etc.")
+        apnea = st.checkbox("4. I often stop breathing or wake up gasping during sleep.")
+        narco = st.checkbox("5. I suddenly go limp and fall asleep when laughing or getting angry.")
+        beha  = st.checkbox("6. I act out my dreams, with severe talking or thrashing in my sleep.")
         unspec = st.checkbox("7. I have other sleep discomfort that's hard to describe.")
 
         col1, col2 = st.columns(2)
